@@ -24,7 +24,9 @@
      2) No GTM: tag "Google Tag" do GA4 (G-XXXXXXXXXX) em todas as páginas e tags de evento GA4
         acionadas pelos eventos personalizados enviados por esta página:
         cta_click · form_open · form_start · form_error · generate_lead · virtual_page_view · file_download · guide_preview_complete
-        (form_location informa se o envio veio do pop-up ou da seção final da página)
+        (form_location informa se o envio veio do pop-up ou da seção final da página;
+         generate_lead leva também perfil: construindo_reformando · planejando_imovel ·
+         profissional_area · interesse_arquitetura · nao_informado)
      3) No GA4, marque generate_lead e file_download como eventos-chave (conversões).
      Nenhum dado pessoal (nome, e-mail, WhatsApp) é enviado ao dataLayer. */
   window.dataLayer = window.dataLayer || [];
@@ -345,6 +347,19 @@ html.js .inside-grid{ height:100% }
 @keyframes load{ 0%{ transform:translateX(-8px); opacity:0 } 50%{ opacity:1 } 100%{ transform:translateX(8px); opacity:0 } }
 .secure{ display:flex; align-items:center; gap:10px; margin:0; font-size:13px; color:var(--ink-3) }
 .secure svg{ width:14px; height:14px; flex:none }
+/* pergunta opcional de perfil (segmentação do lead) */
+.q{ min-width:0; margin:0; padding:0; border:0 }
+.q legend{ display:block; width:100%; padding:0; margin:0 0 10px; font:500 11px/1.4 var(--sans); letter-spacing:.26em; text-transform:uppercase; color:var(--ink-2) }
+.q legend small{ margin-left:6px; font:400 11px/1 var(--sans); letter-spacing:.04em; text-transform:none; color:var(--ink-3) }
+.q-opts{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px }
+.q-o{ display:grid; grid-template-columns:14px minmax(0,1fr); gap:10px; align-items:center; padding:10px 12px; border:1px solid var(--line-2); font:400 13px/1.35 var(--sans); color:var(--ink-2); cursor:pointer; transition:border-color .3s, background-color .3s, color .3s }
+.q-o:hover{ border-color:var(--ink-3) }
+.q-o input{ appearance:none; -webkit-appearance:none; width:14px; height:14px; margin:0; border:1px solid var(--ink-3); border-radius:50%; background:transparent; display:grid; place-content:center; cursor:pointer; transition:border-color .3s }
+.q-o input::after{ content:""; width:6px; height:6px; border-radius:50%; background:var(--ink); transform:scale(0); transition:transform .3s var(--ease) }
+.q-o input:checked{ border-color:var(--ink) }
+.q-o input:checked::after{ transform:scale(1) }
+.q-o input:focus-visible{ outline:2px solid var(--brass); outline-offset:3px }
+.q-o:has(input:checked){ border-color:var(--ink); background:rgba(255,255,255,.45); color:var(--ink) }
 
 /* Rodapé */
 .ft{ background:var(--night); color:var(--on-night-2); padding-top:clamp(64px, 8vw, 110px); padding-bottom:calc(40px + env(safe-area-inset-bottom,0px)); font-size:14px; line-height:1.7 }
@@ -463,6 +478,9 @@ dialog.fm::backdrop{ background:transparent }
 .fm .check{ font-size:12.5px; line-height:1.55 }
 .fm .form .btn{ min-height:clamp(48px, 7vh, 56px); margin-top:0 }
 .fm .secure{ font-size:12px }
+.fm .q legend{ margin-bottom:clamp(6px, 1vh, 10px) }
+.fm .q-opts{ gap:6px }
+.fm .q-o{ padding:clamp(6px, 1vh, 9px) 10px; font-size:12.5px; line-height:1.3 }
 .fm .fm-content > :not(form), .fm .fm-content .form > *{ opacity:0; transform:translateY(16px) }
 .fm.is-open .fm-content > :not(form), .fm.is-open .fm-content .form > *{ opacity:1; transform:none; transition:opacity .8s var(--ease) var(--d, .2s), transform .9s var(--ease) var(--d, .2s) }
 .fm.is-closing .fm-content > :not(form), .fm.is-closing .fm-content .form > *{ transition:opacity .25s, transform .25s }
@@ -532,6 +550,7 @@ dialog.fm::backdrop{ background:transparent }
   .hdr .btn-sm{ padding:0 14px; letter-spacing:.18em }
   .hero-meta li + li::before{ width:12px; margin:0 10px }
   .row2{ grid-template-columns:1fr }
+  .q-opts{ grid-template-columns:1fr }
   .inc{ grid-template-columns:1fr }
   .get-card{ margin:-70px 0 0 }
   .stats dt{ font-size:12.5px }
@@ -577,6 +596,9 @@ dialog.fm::backdrop{ background:transparent }
   .fm .row2{ grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px }
   .fm .field input:not([type="checkbox"]){ font-size:16px }
   .fm .check{ font-size:11.5px; line-height:1.5 }
+  .fm .q legend{ font-size:10px; letter-spacing:.2em }
+  .fm .q-opts{ grid-template-columns:repeat(2, minmax(0,1fr)) }
+  .fm .q-o{ gap:8px; padding:7px 9px; font-size:11.5px }
   .fm .secure{ font-size:11px }
 }
 @media (prefers-reduced-motion: reduce){
@@ -885,6 +907,15 @@ dialog.fm::backdrop{ background:transparent }
               <p class="err" id="e-whats"></p>
             </div>
           </div>
+          <fieldset class="q">
+            <legend>Qual opção melhor descreve você? <small>Opcional</small></legend>
+            <div class="q-opts">
+              <label class="q-o"><input type="radio" name="perfil" value="construindo_reformando"><span>Estou construindo ou reformando</span></label>
+              <label class="q-o"><input type="radio" name="perfil" value="planejando_imovel"><span>Estou planejando meu futuro imóvel</span></label>
+              <label class="q-o"><input type="radio" name="perfil" value="profissional_area"><span>Sou arquiteto(a) ou profissional da área</span></label>
+              <label class="q-o"><input type="radio" name="perfil" value="interesse_arquitetura"><span>Tenho interesse em arquitetura e materiais</span></label>
+            </div>
+          </fieldset>
           <div class="checks">
             <div class="field">
               <div class="check"><input id="f-lgpd" name="lgpd" type="checkbox" data-k="lgpd" aria-describedby="e-lgpd" required><span><label for="f-lgpd">Li e aceito a</label> <button type="button" class="inline-link" data-privacy>Política de Privacidade</button> <label for="f-lgpd">e autorizo o uso dos meus dados para receber o guia.</label></span></div>
@@ -1007,6 +1038,15 @@ dialog.fm::backdrop{ background:transparent }
                 <p class="err" id="me-whats"></p>
               </div>
             </div>
+            <fieldset class="q">
+              <legend>Qual opção melhor descreve você? <small>Opcional</small></legend>
+              <div class="q-opts">
+                <label class="q-o"><input type="radio" name="perfil" value="construindo_reformando"><span>Estou construindo ou reformando</span></label>
+                <label class="q-o"><input type="radio" name="perfil" value="planejando_imovel"><span>Estou planejando meu futuro imóvel</span></label>
+                <label class="q-o"><input type="radio" name="perfil" value="profissional_area"><span>Sou arquiteto(a) ou profissional da área</span></label>
+                <label class="q-o"><input type="radio" name="perfil" value="interesse_arquitetura"><span>Tenho interesse em arquitetura e materiais</span></label>
+              </div>
+            </fieldset>
             <div class="checks">
               <div class="field">
                 <div class="check"><input id="m-lgpd" name="lgpd" type="checkbox" data-k="lgpd" aria-describedby="me-lgpd" required><span><label for="m-lgpd">Li e aceito a</label> <button type="button" class="inline-link" data-privacy>Política de Privacidade</button> <label for="m-lgpd">e autorizo o uso dos meus dados para receber o guia.</label></span></div>
@@ -1467,6 +1507,13 @@ dialog.fm::backdrop{ background:transparent }
     const news = $('[name="novidades"]', form);
     const btn = $('button[type="submit"]', form), bt = $('.btn-t', btn);
     let started = false, busy = false;
+    /* perfil (opcional): um segundo clique na opção marcada desmarca */
+    const perfil = () => { const r = $('[name="perfil"]:checked', form); return r ? r.value : ''; };
+    $$('.q-o', form).forEach(lab => {
+      const r = $('input', lab); let was = false;
+      lab.addEventListener('pointerdown', () => { was = r.checked; });
+      r.addEventListener('click', () => { if (was) r.checked = false; was = false; });
+    });
     const progress = () => { if (opts.onProgress) opts.onProgress(fields.filter(isValid).map(f => f.dataset.k), get('nome').value); };
     form.addEventListener('input', e => {
       if (!started) { started = true; track('form_start', { form_id: 'guia_pedra_natural', form_location: opts.location }); }
@@ -1488,9 +1535,9 @@ dialog.fm::backdrop{ background:transparent }
       }
       busy = true;
       btn.classList.add('is-loading'); bt.textContent = 'Liberando o guia';
-      await sendLead({ nome: get('nome').value.trim(), email: get('email').value.trim(), whatsapp: get('whats').value, novidades: news.checked, origem: opts.location });
+      await sendLead({ nome: get('nome').value.trim(), email: get('email').value.trim(), whatsapp: get('whats').value, novidades: news.checked, perfil: perfil(), origem: opts.location });
       await wait(reduce ? 200 : 900);
-      track('generate_lead', { form_id: 'guia_pedra_natural', form_location: opts.location, lead_source: 'landing_guia_pedra_natural', marketing_optin: news.checked });
+      track('generate_lead', { form_id: 'guia_pedra_natural', form_location: opts.location, lead_source: 'landing_guia_pedra_natural', marketing_optin: news.checked, perfil: perfil() || 'nao_informado' });
       leadName = get('nome').value.trim().split(/\s+/)[0];
       try { sessionStorage.setItem('mc_guia_nome', leadName); } catch (err) {}
       btn.classList.remove('is-loading'); bt.textContent = 'Baixar guia gratuito';
