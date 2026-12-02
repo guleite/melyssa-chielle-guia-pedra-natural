@@ -1495,8 +1495,32 @@ dialog.fm::backdrop{ background:transparent }
     if (d.length <= 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
     return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
   };
-  /* Ponto de integração: enviar o lead ao CRM ou à automação de e-mail (RD Station, HubSpot, webhook). */
-  async function sendLead(data) { return true; }
+  /* ---------- Leads → Google Sheets (App da Web do Google Apps Script) ----------
+     Cada cadastro vira uma linha na planilha "Melyssa Chielle | Leads Guia".
+     Nenhum dado pessoal vai para o dataLayer. */
+  const LEADS_URL = 'https://script.google.com/macros/s/AKfycbxf3zSWYs0nLtpQDiOsEC-cvFt4v0VQFr-pbCFqOpiO0b5tU2CuvawW16YzbIhf7OuGMw/exec';
+  const leadCtx = (() => {
+    const q = new URLSearchParams(location.search), o = {};
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(k => { const v = q.get(k); if (v) o[k] = v; });
+    if (q.get('gclid') || q.get('gbraid') || q.get('wbraid')) o.clique_anuncio = 'Google Ads';
+    else if (q.get('fbclid')) o.clique_anuncio = 'Meta';
+    try {
+      if (Object.keys(o).length) sessionStorage.setItem('mc_lead_ctx', JSON.stringify(o));
+      else return JSON.parse(sessionStorage.getItem('mc_lead_ctx') || '{}');
+    } catch (e) {}
+    return o;
+  })();
+  const newLeadId = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+  const device = () => matchMedia('(pointer: coarse)').matches ? (Math.min(screen.width, screen.height) >= 600 ? 'Tablet' : 'Celular') : 'Computador';
+  function postLead(data) {
+    if (!/^https:\/\/script\.google\.com\//.test(LEADS_URL)) return Promise.resolve(false);
+    const body = JSON.stringify(Object.assign({ pagina: location.host + location.pathname, dispositivo: device() }, leadCtx, data));
+    const beacon = () => { try { return navigator.sendBeacon(LEADS_URL, new Blob([body], { type: 'text/plain;charset=UTF-8' })); } catch (e) { return false; } };
+    if (!window.fetch) return Promise.resolve(beacon());
+    return fetch(LEADS_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body }).then(() => true, beacon);
+  }
+  /* espera o envio por até 4 s; o download é liberado mesmo se a rede falhar */
+  async function sendLead(data) { await Promise.race([postLead(data), wait(4000)]); return true; }
 
   let leadName = '';
   try { leadName = sessionStorage.getItem('mc_guia_nome') || ''; } catch (e) {}
@@ -1509,6 +1533,7 @@ dialog.fm::backdrop{ background:transparent }
     let started = false, busy = false;
     /* perfil (opcional): um segundo clique na opção marcada desmarca */
     const perfil = () => { const r = $('[name="perfil"]:checked', form); return r ? r.value : ''; };
+    const perfilTexto = () => { const r = $('[name="perfil"]:checked', form); return r ? r.closest('label').textContent.trim() : 'Não informado'; };
     $$('.q-o', form).forEach(lab => {
       const r = $('input', lab); let was = false;
       lab.addEventListener('pointerdown', () => { was = r.checked; });
@@ -1535,7 +1560,7 @@ dialog.fm::backdrop{ background:transparent }
       }
       busy = true;
       btn.classList.add('is-loading'); bt.textContent = 'Liberando o guia';
-      await sendLead({ nome: get('nome').value.trim(), email: get('email').value.trim(), whatsapp: get('whats').value, novidades: news.checked, perfil: perfil(), origem: opts.location });
+      await sendLead({ id: newLeadId(), nome: get('nome').value.trim(), email: get('email').value.trim(), whatsapp: get('whats').value, perfil: perfilTexto(), novidades: news.checked ? 'Sim' : 'Não', formulario: opts.location === 'popup' ? 'Pop-up' : 'Seção final' });
       await wait(reduce ? 200 : 900);
       track('generate_lead', { form_id: 'guia_pedra_natural', form_location: opts.location, lead_source: 'landing_guia_pedra_natural', marketing_optin: news.checked, perfil: perfil() || 'nao_informado' });
       leadName = get('nome').value.trim().split(/\s+/)[0];

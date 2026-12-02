@@ -26,7 +26,7 @@ guia/                 PDF do guia (25 páginas)
 
 ## Antes de colocar em produção
 
-1. **Google Tag Manager:** no topo do `index.html`, troque `GTM-XXXXXXX` pelo ID do contêiner e remova os comentários do snippet e do `<noscript>`. Eventos enviados: `cta_click`, `form_open`, `form_start`, `form_error`, `generate_lead`, `virtual_page_view`, `file_download`, `guide_preview_complete`. Marque `generate_lead` e `file_download` como eventos-chave no GA4.
-2. **Envio dos leads:** a função `sendLead()` no `index.html` é o ponto de integração com o CRM ou a automação de e-mail (RD Station, HubSpot, webhook). Hoje ela não envia os dados para lugar nenhum.
+1. **Google Tag Manager:** ativo com o contêiner `GTM-WG6Z3TTG`. Eventos enviados: `cta_click`, `form_open`, `form_start`, `form_error`, `generate_lead`, `virtual_page_view`, `file_download`, `guide_preview_complete`. Marque `generate_lead` e `file_download` como eventos-chave no GA4.
+2. **Envio dos leads:** ativo. Cada cadastro é gravado na planilha Google "Melyssa Chielle | Leads Guia" por um App da Web do Google Apps Script (constante `LEADS_URL` no `index.html`). Colunas: data/hora, nome, e-mail, WhatsApp, perfil, aceite de novidades, formulário (pop-up ou seção final), UTMs, clique de anúncio (Google Ads/Meta), página, dispositivo e ID do lead. Nenhum dado pessoal vai para o `dataLayer`. Ao alterar o script, publique uma **nova versão na mesma implantação** (Implantar > Gerenciar implantações > editar), para o endereço continuar o mesmo.
 3. **Política de privacidade:** o texto do pop-up é um texto-base e deve ser revisado pela assessoria jurídica do escritório.
 4. **PDF protegido:** nesta versão de apresentação o PDF fica em `guia/` e pode ser acessado diretamente pelo endereço. Em produção, vale servir o arquivo somente após o cadastro (por exemplo, link enviado por e-mail ou URL assinada).
