@@ -1519,8 +1519,17 @@ dialog.fm::backdrop{ background:transparent }
     if (!window.fetch) return Promise.resolve(beacon());
     return fetch(LEADS_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body }).then(() => true, beacon);
   }
-  /* espera o envio por até 4 s; o download é liberado mesmo se a rede falhar */
-  async function sendLead(data) { await Promise.race([postLead(data), wait(4000)]); return true; }
+  /* Leads → CRM da Concept (empresa Melyssa Chielle, fonte "Guia Pedra Natural"), junto com a planilha. */
+  const CRM_URL = 'https://bfyjyxgaotdeqaeigwss.supabase.co/functions/v1/lead-intake?key=li_44afd10dca266b25b38bfd08b22e5c3b4076fbe5';
+  function postCRM(data) {
+    const ctx = {}; Object.keys(leadCtx).forEach(k => { ctx[k === 'clique_anuncio' ? 'Clique de anúncio' : k] = leadCtx[k]; });
+    const body = JSON.stringify(Object.assign({ pagina: location.origin + location.pathname, 'Dispositivo': device() }, ctx, data));
+    const beacon = () => { try { return navigator.sendBeacon(CRM_URL, new Blob([body], { type: 'text/plain;charset=UTF-8' })); } catch (e) { return false; } };
+    if (!window.fetch) return Promise.resolve(beacon());
+    return fetch(CRM_URL, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body }).then(r => r.ok, beacon);
+  }
+  /* espera os envios por até 4 s; o download é liberado mesmo se a rede falhar */
+  async function sendLead(data, crm) { await Promise.race([Promise.all([postLead(data), postCRM(crm)]), wait(4000)]); return true; }
 
   let leadName = '';
   try { leadName = sessionStorage.getItem('mc_guia_nome') || ''; } catch (e) {}
@@ -1560,7 +1569,11 @@ dialog.fm::backdrop{ background:transparent }
       }
       busy = true;
       btn.classList.add('is-loading'); bt.textContent = 'Liberando o guia';
-      await sendLead({ id: newLeadId(), nome: get('nome').value.trim(), email: get('email').value.trim(), whatsapp: get('whats').value, perfil: perfilTexto(), novidades: news.checked ? 'Sim' : 'Não', formulario: opts.location === 'popup' ? 'Pop-up' : 'Seção final' });
+      const formulario = opts.location === 'popup' ? 'Pop-up' : 'Seção final';
+      await sendLead(
+        { id: newLeadId(), nome: get('nome').value.trim(), email: get('email').value.trim(), whatsapp: get('whats').value, perfil: perfilTexto(), novidades: news.checked ? 'Sim' : 'Não', formulario },
+        { nome: get('nome').value.trim(), email: get('email').value.trim(), whatsapp: get('whats').value, 'Perfil': perfilTexto(), 'Aceita novidades': news.checked ? 'Sim' : 'Não', consentimento: 'Sim, aceitou a Política de Privacidade', 'Formulário': formulario }
+      );
       await wait(reduce ? 200 : 900);
       track('generate_lead', { form_id: 'guia_pedra_natural', form_location: opts.location, lead_source: 'landing_guia_pedra_natural', marketing_optin: news.checked, perfil: perfil() || 'nao_informado' });
       leadName = get('nome').value.trim().split(/\s+/)[0];
